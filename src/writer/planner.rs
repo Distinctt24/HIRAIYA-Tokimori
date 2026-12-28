@@ -11,6 +11,8 @@ use anyhow::{ensure, Result};
 use chrono::{Datelike, NaiveDate};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+mod admin;
+mod attendance;
 
 #[derive(Debug)]
 pub struct Plan {
@@ -97,6 +99,7 @@ fn row_from(v: &Value, keys: &[&str]) -> Result<Vec<String>> {
             Value::Null => Ok(String::new()),
             Value::String(s) => Ok(escape(s)),
             Value::Number(n) => Ok(n.to_string()),
+            Value::Bool(v) => Ok(if *v { "TRUE" } else { "FALSE" }.into()),
             Value::Array(a) => Ok(escape(
                 &a.iter()
                     .map(|v| {
@@ -138,9 +141,10 @@ fn event(row: &[String]) -> Value {
 }
 fn holiday(s: &Snapshot, date: &str) -> Result<bool> {
     let d = NaiveDate::parse_from_str(date, "%Y-%m-%d")?;
-    // Non-working types are restricted to known upstream values; unknown
-    // calendar types require policy reconciliation rather than guessed credit.
-    let mut blocked = d.weekday().number_from_monday() > 5;
+    Ok(d.weekday().number_from_monday() > 5 || off_holiday(s, date)?)
+}
+fn off_holiday(s: &Snapshot, date: &str) -> Result<bool> {
+    let mut found = false;
     for r in s
         .tab("Holidays")?
         .rows
@@ -148,17 +152,74 @@ fn holiday(s: &Snapshot, date: &str) -> Result<bool> {
         .skip(1)
         .filter(|r| cell(r, 0) == date)
     {
-        match cell(r, 2) {
-            "REGULAR"
-            | "REGULAR_HOLIDAY"
-            | "SPECIAL_NON_WORKING"
-            | "SPECIAL_NON_WORKING_HOLIDAY" => blocked = true,
-            "SPECIAL_WORKING" | "SPECIAL_WORKING_HOLIDAY" => {}
-            _ => anyhow::bail!("unknown holiday type"),
+        ensure!(
+            matches!(cell(r, 2), "OFF" | "WORKING"),
+            "unknown holiday type"
+        );
+        found |= cell(r, 2) == "OFF";
+    }
+    Ok(found)
+}
+fn ordered_hash(fields: &[(&str, Value)]) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let text = format!(
+        "{{{}}}",
+        fields
+            .iter()
+            .map(|(k, v)| Ok(format!(
+                "{}:{}",
+                serde_json::to_string(k)?,
+                serde_json::to_string(v)?
+            )))
+            .collect::<Result<Vec<_>>>()?
+            .join(",")
+    );
+    Ok(hex::encode(Sha256::digest(text.as_bytes())))
+}
+fn lookup_account<'a>(s: &'a Snapshot, id: &str) -> Result<(usize, &'a Vec<String>)> {
+    let mut rows = s
+        .tab("Interns")?
+        .rows
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter(|(_, r)| unescape(cell(r, 0)) == id);
+    let hit = rows
+        .next()
+        .ok_or_else(|| anyhow::anyhow!("account not found"))?;
+    ensure!(rows.next().is_none(), "duplicate account ID");
+    Ok(hit)
+}
+fn rows_after(s: &Snapshot, changes: &[RowChange]) -> Result<Snapshot> {
+    let mut next = s.clone();
+    for ch in changes {
+        match ch {
+            RowChange::Append { tab, row } => next
+                .tabs
+                .get_mut(tab)
+                .ok_or_else(|| anyhow::anyhow!("missing tab"))?
+                .rows
+                .push(row.clone()),
+            RowChange::Replace {
+                tab,
+                row_index,
+                row,
+            } => {
+                let t = next
+                    .tabs
+                    .get_mut(tab)
+                    .ok_or_else(|| anyhow::anyhow!("missing tab"))?;
+                ensure!(
+                    *row_index > 0 && *row_index < t.rows.len(),
+                    "invalid row index"
+                );
+                t.rows[*row_index] = row.clone();
+            }
         }
     }
-    Ok(blocked)
+    Ok(next)
 }
+
 fn shift_plan(s: &Snapshot, c: &Command, a: &Account) -> Result<Plan> {
     authorize_account(c.operation_type, a, None, None)?;
     ensure!(
@@ -474,7 +535,7 @@ fn registration(s: &Snapshot, c: &Command) -> Result<Plan> {
         data: json!({"request":r,"idempotentReplay":false}),
     })
 }
-/// Eleven operation planners; no production or live execution permitted.
+/// Twenty operation planners; no production or live execution permitted.
 pub fn plan(snapshot: &Snapshot, cmd: &Command, secret: &str, now_ms: i64) -> Result<Plan> {
     cmd.verify(secret, "staging-writer")?;
     ensure!(!cmd.expired(now_ms)?, "expired accepted command");
@@ -491,8 +552,18 @@ pub fn plan(snapshot: &Snapshot, cmd: &Command, secret: &str, now_ms: i64) -> Re
         | Operation::MarkRegistrationNotified
         | Operation::ReviewRegistrationRequest => registration(snapshot, cmd),
         Operation::SubmitCorrection => correction(snapshot, cmd, &actor(snapshot, cmd)?),
-        _ => {
-            anyhow::bail!("operation requires unported authoritative executor; no mutation planned")
+        Operation::TimeIn | Operation::TimeOut => {
+            attendance::clock(snapshot, cmd, &actor(snapshot, cmd)?)
+        }
+        Operation::SupervisorAddSession | Operation::SupervisorEditSession => {
+            attendance::supervisor(snapshot, cmd, &actor(snapshot, cmd)?)
+        }
+        Operation::ReviewCorrection => attendance::review(snapshot, cmd, &actor(snapshot, cmd)?),
+        Operation::AdminCreateUser
+        | Operation::AdminUpdateUser
+        | Operation::AdminUpdateHolidays
+        | Operation::ActivateApprovedIntern => {
+            admin::plan_admin(snapshot, cmd, &actor(snapshot, cmd)?)
         }
     }
 }

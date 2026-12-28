@@ -1,11 +1,11 @@
-# Authoritative writer — Rust migration checkpoint 2
+# Authoritative writer — Rust migration checkpoint 3
 
 **Status: OFFLINE ONLY. Not a replacement for the existing TypeScript writer.**
 Source baseline: HIRAIYA-DTR `09d88c96a5b06cceedc7fb487b472fa3cd3d2702`.
 The Discord bot and future writer share this Cargo repository but must run as
 separate processes with separate service identities and environment files.
 
-## Implemented in this checkpoint
+## Implemented across checkpoints 1–3
 - Signed v1 command/result verification, canonical hashing and TypeScript golden
   shift snapshots (rounding, overnight, pauses, break overflow and legacy policy).
 - Upstash HTTPS REST adapter: BUSYGROUP restart, ready=false lease acquisition and
@@ -23,7 +23,15 @@ separate processes with separate service identities and environment files.
   submission. The generic legacy BREAK_OUT is deliberately rejected for v2
   shifts; explicit LB/B1/B2 variants are required. The plans include account
   validation, self-review protection, idempotency and row proposals. They are
-  not connected to live storage or worker execution.
+  not connected to live storage.
+- Offline planners for the remaining nine operations: Time In/Out, correction
+  review, supervisor add/edit, admin create/update, holiday update and approved
+  intern activation. Includes legacy session rows, flexible shift event rows,
+  daily summary/progress projections, assignment checks and audit row proposals.
+- Serial synthetic execution: signed results, journal-backed replay, pre-write
+  EXECUTING state, expiration and global quarantine on an ambiguous write.
+  Synthetic 20/25/30-intern attendance bursts use in-memory storage, not actual
+  network latency or Sheets quota enforcement. This is NOT a live executor.
 - Durable local recovery journal primitives and a disabled systemd draft.
 
 ## Try the checkpoint
@@ -40,15 +48,18 @@ or managed services are required for verification. The 20/25/30 projections
 are not simultaneous network tests.
 
 ## Release gates
-1. Port the nine remaining operations: TIME_IN, TIME_OUT, REVIEW_CORRECTION,
-   SUPERVISOR_ADD_SESSION, SUPERVISOR_EDIT_SESSION, ADMIN_CREATE_USER,
-   ADMIN_UPDATE_USER, ADMIN_UPDATE_HOLIDAYS, ACTIVATE_APPROVED_INTERN.
-   Include legacy sessions, daily summaries, progress, DTR and audit WAL.
-2. Complete error-code parity, all holiday and legacy policy variants,
-   persistent idempotency, strict input validation and cross-language
-   differential fixtures for every mutation. Current command canonicalization
-   rejects fractional JSON numbers; support exact JS-compatible numbers before
-   emitting official progress results. Unverified variants must fail closed.
+1. Differentially verify all 20 planners against the TypeScript mutation
+   handlers, including exact response shapes and errors, RBAC, durable
+   idempotency and audit/reconciliation. Admin audit rows are proposed in the
+   same atomic batch, not the original multi-stage WAL behavior.
+2. Resolve intentionally unsupported cases: legacy open session without shift
+   events, mixed legacy/v2 summaries, and corrections changing v2 timestamps.
+   Pending non-working shifts receive no credit in this Rust projection; verify
+   the difference with upstream and approve the policy. Canonicalization now
+   supports bounded one-decimal progress values (0–100), not every JS number.
+   Complete exact response and error-code parity; current synthetic executor
+   classifies only a subset. Do not treat the 20 planner entry points as 20
+   production-compatible handlers.
 3. Connect live executor to stream processing, heartbeat, signed results and
    recovery; implement durable quota accounting, lease renewal during writes,
    reconciliation, crash/stale lock recovery, authoritative storage RBAC,

@@ -91,6 +91,11 @@ impl Journal {
     pub fn get(&self, key: &str) -> Option<&Record> {
         self.records.get(key)
     }
+    pub fn has_unresolved(&self) -> bool {
+        self.records
+            .values()
+            .any(|r| matches!(r.state, State::Executing | State::Ambiguous))
+    }
     pub fn quarantined(&self, scope: &str) -> bool {
         self.records
             .values()

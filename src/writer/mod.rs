@@ -10,5 +10,6 @@ pub mod redis;
 pub mod schema;
 pub mod sheets;
 pub mod shift;
+pub mod worker;
 pub const LIVE_WRITES_IMPLEMENTED: bool = false;
 pub const UPSTREAM_COMMIT: &str = "09d88c96a5b06cceedc7fb487b472fa3cd3d2702";

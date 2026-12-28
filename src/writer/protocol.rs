@@ -146,7 +146,20 @@ pub fn canonical(value: &Value) -> Result<String> {
                     .filter(|x| x.fract() == 0.0 && x.abs() <= 9_007_199_254_740_991.0)
                     .map(|x| x as i64)
             });
-            let i = i.ok_or_else(|| anyhow::anyhow!("unsupported non-integer JSON number"))?;
+            if i.is_none() {
+                // Upstream progress exposes one decimal place in [0,100].
+                // Do not silently approximate arbitrary signed JSON fractions.
+                let f = n
+                    .as_f64()
+                    .ok_or_else(|| anyhow::anyhow!("invalid number"))?;
+                let tenths = (f * 10.0).round();
+                ensure!(
+                    (0.0..=100.0).contains(&f) && tenths / 10.0 == f,
+                    "unsupported non-integer JSON number"
+                );
+                return Ok(format!("{}.{:01}", tenths as i64 / 10, tenths as i64 % 10));
+            }
+            let i = i.unwrap();
             ensure!(
                 (-9_007_199_254_740_991..=9_007_199_254_740_991).contains(&i),
                 "unsafe JS integer"
