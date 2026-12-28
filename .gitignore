@@ -9,3 +9,9 @@
 *.backup.json
 /credentials/
 /state/
+
+# Writer migration configuration and private recovery state
+writer.env
+writer.env.*
+!writer.env.example
+.hiraiya-writer-state/

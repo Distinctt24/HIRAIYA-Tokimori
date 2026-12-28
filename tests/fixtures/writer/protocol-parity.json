@@ -1,0 +1,47 @@
+{
+  "secret": "synthetic-only-fixture-signing-secret-2026",
+  "command": {
+    "version": "v1",
+    "commandId": "CMD-fixture-00000001",
+    "idempotencyKey": "synthetic-fixture-key",
+    "namespace": "staging-writer",
+    "operationType": "SHIFT_BREAK_1_OUT",
+    "targetScope": "intern:INT-fixture",
+    "actorUserId": "INT-fixture",
+    "actorDiscordUserId": "123",
+    "issuedAt": "2026-12-23T08:00:00.000Z",
+    "expiresAt": "2026-12-23T08:03:00.000Z",
+    "payload": {
+      "z": 12,
+      "a": [
+        "x",
+        true,
+        null
+      ],
+      "nested": {
+        "b": 2,
+        "a": "é"
+      }
+    },
+    "payloadSha256": "df6339759dfbd87ef630ed87dce2d3727ae1f6e653ec325e0a8e60e2f315511a",
+    "signature": "cc8d922b81c02452c5fd8f692fd787750dfb96a48b847f1f4eaf2bdc2edb004b"
+  },
+  "result": {
+    "version": "v1",
+    "commandId": "CMD-fixture-00000001",
+    "idempotencyKey": "synthetic-fixture-key",
+    "namespace": "staging-writer",
+    "actorUserId": "INT-fixture",
+    "operationType": "SHIFT_BREAK_1_OUT",
+    "state": "SUCCEEDED",
+    "statusCode": 201,
+    "resultData": {
+      "a": "fixture",
+      "n": 9
+    },
+    "errorCode": null,
+    "errorMessage": null,
+    "updatedAt": "2026-12-23T08:00:01.000Z",
+    "signature": "9fad8ac704e237818aea6ff5cd5a2ea6ba138eb7c9894fdd0a09702e832dde69"
+  }
+}

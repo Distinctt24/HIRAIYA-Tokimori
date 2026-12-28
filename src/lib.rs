@@ -6,3 +6,5 @@ pub mod formatters;
 pub mod handlers;
 pub mod panel;
 pub mod services;
+
+pub mod writer;
