@@ -1,0 +1,5 @@
+# Discord configuration
+
+Reuse the authorized Tokimori application, bot token and guild. Enable only Guilds Gateway intent; no privileged intents. Grant View Channel, Send Messages, Embed Links and Read Message History to the bot in the attendance and restricted approval channels. Do not grant Administrator. Optional approval channel must be separate. Restrict the approval channel to authorized reviewers; the server independently checks ONBOARDING_REVIEW/admin and blocks self-approval.
+
+Eleven actions are supported: Time In, Time Out, My Progress, LB, B1, B2, Break In, Session Pause, Session Resume, Request Correction and My DTR. Legacy Break-Out custom ID accepted. My DTR is a direct link to /intern/dtr. Keep mention parsing disabled. Ordinary startup does not post a panel. Use the separate deployment CLI with --dry-run, then explicit --apply only on the approved test channel. If the configured message was deleted, clear that setting only after confirming the channel and target. Do not copy testing data or testing channel IDs into production.
