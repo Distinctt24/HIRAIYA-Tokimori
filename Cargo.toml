@@ -9,6 +9,8 @@ publish = false
 
 [dependencies]
 anyhow = "1"
+base64 = "0.22"
+ring = "0.17"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 dotenvy = "0.15"
 hex = "0.4"

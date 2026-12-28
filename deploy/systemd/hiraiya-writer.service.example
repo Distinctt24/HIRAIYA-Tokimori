@@ -1,0 +1,33 @@
+# NON-INSTALLABLE MIGRATION DRAFT. Do not enable: writer CLI refuses --run.
+# ExecCondition deliberately returns failure. Remove only after approved live release.
+[Unit]
+Description=HIRAIYA authoritative Rust writer (migration draft)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hiraiya-writer
+Group=hiraiya-writer
+WorkingDirectory=/opt/hiraiya-tokimori
+EnvironmentFile=/etc/hiraiya/writer.env
+StateDirectory=hiraiya-writer
+StateDirectoryMode=0700
+Environment=HIRAIYA_WRITER_STATE_DIR=/var/lib/hiraiya-writer
+ExecCondition=/usr/bin/false
+ExecStart=/opt/hiraiya-tokimori/target/release/hiraiya-writer --run
+Restart=no
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/hiraiya-writer
+
+[Install]
+WantedBy=multi-user.target

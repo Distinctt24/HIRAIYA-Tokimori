@@ -225,6 +225,16 @@ impl Command {
         );
         check_signature(secret, &self.signing_string()?, &self.signature)
     }
+    /// Signs a locally constructed envelope (used by offline parity tests).
+    pub fn sign(&mut self, secret: &str) -> Result<()> {
+        self.payload_sha256 = sha(&self.payload)?;
+        self.signature = hex::encode(
+            mac(secret, &self.signing_string()?)?
+                .finalize()
+                .into_bytes(),
+        );
+        Ok(())
+    }
     pub fn expired(&self, now_ms: i64) -> Result<bool> {
         Ok(now_ms > epoch(&self.expires_at)?)
     }

@@ -4,7 +4,7 @@
 Private Rust port of the Discord client of the HIRAIYA Internship Attendance Management System. It sends authenticated HTTPS requests to the HIRAIYA web API; **it is not the attendance backend or the authoritative writer**.
 
 ## Rust writer migration (offline checkpoint)
-This branch contains a **non-operational** writer migration foundation alongside the existing Rust bot. See [Writer migration](docs/WRITER_RUST_MIGRATION.md). Keep the TypeScript writer authoritative until all release gates pass.
+This branch contains a **non-operational** writer migration checkpoint, including transport adapters and offline mutation plans alongside the existing Rust bot. See [Writer migration](docs/WRITER_RUST_MIGRATION.md). Keep the TypeScript writer authoritative until all release gates pass.
 
 ## Quick start (Linux VPS)
 1. Install the stable Rust toolchain (Cargo, rustfmt and Clippy) using the official [Rust installation instructions](https://rustup.rs/). Install your distribution's C compiler/build tools (for Debian/Ubuntu: `build-essential`). Clone this private repo using your authorized GitHub access. Keep the source and credentials in a directory the service operator controls.

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — Rust writer migration (offline only)
+- Checkpoint 2: add Redis REST and Google Sheets/JWT adapters; eleven offline mutation planners, loopback transport and synthetic planner tests, disabled systemd draft. Live execution remains unavailable.
 - Port wire protocol, shift projections, schema and offline queue/recovery/authorization primitives.
 - Reference fixtures from the original TypeScript implementation.
 - Fail-closed CLI; no live Redis or Sheets execution. No production service installation.
